@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
+import platform
+import sys
+
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
@@ -53,5 +56,11 @@ async def get_server_load_metrics(request: Request):
 
 @router.get("/version")
 async def show_version():
-    ver = {"version": VLLM_VERSION}
+    ver = {
+        "version": VLLM_VERSION,
+        "python_version": sys.version,
+        "platform": platform.platform(),
+        "hostname": platform.node(),
+        "architecture": platform.machine(),
+    }
     return JSONResponse(content=ver)
