@@ -131,6 +131,10 @@ class KVCacheManager:
         self.block_pool = self.coordinator.block_pool
         self.kv_cache_config = kv_cache_config
 
+        # Cached free block count, refreshed at step boundaries to avoid
+        # repeated pool queries during allocation.
+        self._step_free_blocks: int = 0
+
         # Pre-constructed KVCacheBlocks with no blocks, callers should use this
         # via create_kv_cache_blocks instead of creating new ones to avoid GC
         # overhead.
@@ -333,7 +337,7 @@ class KVCacheManager:
             num_tokens_main_model=num_tokens_main_model,
         )
 
-        if num_blocks_to_allocate > self.block_pool.get_num_free_blocks():
+        if num_blocks_to_allocate > self._step_free_blocks:
             # Cannot allocate new blocks
             return None
 
@@ -492,3 +496,6 @@ class KVCacheManager:
     def new_step_starts(self) -> None:
         """Called when a new step is started."""
         self.coordinator.new_step_starts()
+        # Snapshot free block count once per step to avoid redundant
+        # block pool queries during per-request allocation checks.
+        self._step_free_blocks = self.block_pool.get_num_free_blocks()
